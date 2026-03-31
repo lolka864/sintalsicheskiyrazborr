@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Кубик и Монетки - Epic Edition</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: url('charles.jpg') no-repeat center center;
+            background-size: cover;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        .main-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            padding: 20px;
+        }
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .mode-btn {
+            padding: 10px 20px;
+            border: 2px solid #f39c12;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: #f39c12;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .mode-btn:hover, .mode-btn.active {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #2c3e50;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #f39c12;
+        }
+        .score-panel {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            padding: 15px 40px;
+            border-radius: 15px;
+            border: 2px solid #f39c12;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 11px;
+            color: #95a5a6;
+            text-transform: uppercase;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        #gameCanvas {
+            border: 3px solid #f39c12;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        .boss-health-bar {
+            width: 400px;
+            height: 30px;
+            background: #2c3e50;
+            border: 3px solid #e74c3c;
+            border-radius: 15px;
+            margin-top: 10px;
+            display: none;
+            overflow: hidden;
+            position: relative;
+        }
+        .boss-health-bar.active { display: block; }
+        .boss-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            transition: width 0.3s;
+            box-shadow: 0 0 10px #e74c3c;
+        }
+        .boss-name {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000;
+            z-index: 1;
+        }
+        .machine-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #f39c12;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .machine-container.active { display: flex; }
+        .machine {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(45deg, #7f8c8d, #95a5a6);
+            border-radius: 10px;
+            position: relative;
+            animation: machineWork 1s infinite;
+            border: 2px solid #f39c12;
+        }
+        @keyframes machineWork {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .machine::after {
+            content: '⚙️';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 35px;
+            animation: gearSpin 2s linear infinite;
+        }
+        @keyframes gearSpin {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        .machine-info {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 14px;
+            color: #f39c12;
+        }
+        .shop-panel {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            padding: 25px;
+            border-radius: 20px;
+            border: 3px solid #f39c12;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            width: 350px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .shop-panel::-webkit-scrollbar { width: 8px; }
+        .shop-panel::-webkit-scrollbar-track { background: #1a252f; border-radius: 10px; }
+        .shop-panel::-webkit-scrollbar-thumb { background: #f39c12; border-radius: 10px; }
+        .panel-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #445566;
+        }
+        .panel-section:last-child { border-bottom: none; margin-bottom: 0; }
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f39c12;
+            text-align: center;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .color-picker-row label { color: #ecf0f1; font-size: 14px; }
+        input[type="color"] {
+            border: 2px solid #f39c12;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            border-radius: 8px;
+            background: transparent;
+        }
+        .gradient-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .gradient-preview {
+            width: 45px;
+            height: 45px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid #555;
+            transition: 0.3s;
+        }
+        .gradient-preview:hover { transform: scale(1.1); }
+        .gradient-preview.selected {
+            border-color: #f39c12;
+            box-shadow: 0 0 10px #f39c12;
+        }
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .emoji-btn {
+            font-size: 18px;
+            padding: 5px;
+            cursor: pointer;
+            border: 2px solid #555;
+            background: #34495e;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+        .emoji-btn:hover { background: #445566; transform: scale(1.1); }
+        .emoji-btn.selected {
+            border-color: #f39c12;
+            background: #445566;
+        }
+        .shop-items, .upgrades-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .shop-btn, .upgrade-btn {
+            padding: 12px 15px;
+            border: 2px solid #555;
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            color: #ecf0f1;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 13px;
+            text-align: left;
+        }
+        .shop-btn:hover, .upgrade-btn:hover {
+            background: linear-gradient(135deg, #445566, #34495e);
+            border-color: #f39c12;
+        }
+        .shop-btn.unlocked, .upgrade-btn.unlocked {
+            border-color: #3498db;
+            background: linear-gradient(135deg, #2980b9, #3498db);
+        }
+        .shop-btn.purchased, .upgrade-btn.purchased {
+            border-color: #27ae60;
+            background: linear-gradient(135deg, #229954, #27ae60);
+        }
+        .btn-name { font-weight: bold; color: #f39c12; }
+        .btn-price { float: right; color: #ecf0f1; }
+        .weapon-display {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #f39c12;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .weapon-icon { font-size: 40px; margin-bottom: 5px; }
+        .weapon-name { font-weight: bold; color: #f39c12; }
+        .weapon-level { font-size: 12px; color: #95a5a6; }
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+        .damage-number {
+            position: absolute;
+            font-weight: bold;
+            font-size: 20px;
+            color: #e74c3c;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+        .epic-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        .epic-flash.active {
+            animation: flash 0.5s;
+        }
+        @keyframes flash {
+            0% { opacity: 0.8; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="epic-flash" id="epicFlash"></div>
+    <div class="main-container">
+        <div class="game-area">
+            <div class="mode-selector">
+                <button class="mode-btn active" data-mode="collect">💰 Сбор</button>
+                <button class="mode-btn" data-mode="battle">⚔️ Битва</button>
+                <button class="mode-btn" data-mode="survival">🔥 Выживание</button>
+                <button class="mode-btn" data-mode="speedrun">⏱️ Спидран</button>
+            </div>
+            <div class="score-panel">
+                <div class="stat">
+                    <div class="stat-label">Монеты</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat" id="hpStat" style="display:none;">
+                    <div class="stat-label">HP</div>
+                    <div class="stat-value" id="hpDisplay">100</div>
+                </div>
+                <div class="stat" id="waveStat" style="display:none;">
+                    <div class="stat-label">Волна</div>
+                    <div class="stat-value" id="waveDisplay">1</div>
+                </div>
+                <div class="stat" id="timeStat" style="display:none;">
+                    <div class="stat-label">Время</div>
+                    <div class="stat-value" id="timeDisplay">0:00</div>
+                </div>
+            </div>
+            <canvas id="gameCanvas" width="600" height="500"></canvas>
+            <div class="boss-health-bar" id="bossBar">
+                <div class="boss-name" id="bossName">БОСС</div>
+                <div class="boss-health-fill" id="bossHealth" style="width: 100%"></div>
+            </div>
+            <div class="machine-container" id="machineContainer">
+                <div class="machine"></div>
+                <div class="machine-info">
+                    <div>Монет/сек: <span id="cpsDisplay">0</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="shop-panel">
+            <div class="panel-section">
+                <div class="section-title">⚔️ Оружие</div>
+                <div class="weapon-display" id="weaponDisplay">
+                    <div class="weapon-icon">👊</div>
+                    <div class="weapon-name">Кулаки</div>
+                    <div class="weapon-level">Уровень 1</div>
+                </div>
+                <div class="upgrades-list" id="weaponUpgrades"></div>
+            </div>
+            <div class="panel-section">
+                <div class="section-title">🎨 Внешность</div>
+                <div class="color-picker-row">
+                    <label>Цвет:</label>
+                    <input type="color" id="colorPicker" value="#4a90e2">
+                </div>
+                <div class="gradient-options">
+                    <div class="gradient-preview selected" style="background: linear-gradient(45deg, #4a90e2, #4a90e2);" data-gradient="solid"></div>
+                    <div class="gradient-preview" style="background: linear-gradient(45deg, #ff6b6b, #feca57);" data-gradient="sunset"></div>
+                    <div class="gradient-preview" style="background: linear-gradient(45deg, #5f27cd, #48dbfb);" data-gradient="purple"></div>
+                    <div class="gradient-preview" style="background: linear-gradient(45deg, #10ac84, #1dd1a1);" data-gradient="green"></div>
+                    <div class="gradient-preview" style="background: linear-gradient(45deg, #ee5a24, #f368e0);" data-gradient="pink"></div>
+                </div>
+            </div>
+            <div class="panel-section">
+                <div class="section-title">😊 Эмодзи</div>
+                <div class="emoji-grid" id="emojiGrid"></div>
+            </div>
+            <div class="panel-section">
+                <div class="section-title">🛒 Фигуры</div>
+                <div class="shop-items" id="shop"></div>
+            </div>
+            <div class="panel-section">
+                <div class="section-title">⚡ Улучшения</div>
+                <div class="upgrades-list" id="upgrades"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const colorPicker = document.getElementById('colorPicker');
+        const emojiGrid = document.getElementById('emojiGrid');
+        const shopEl = document.getElementById('shop');
+        const upgradesEl = document.getElementById('upgrades');
+        const gradientPreviews = document.querySelectorAll('.gradient-preview');
+        const body = document.body;
+        const machineContainer = document.getElementById('machineContainer');
+        const cpsDisplay = document.getElementById('cpsDisplay');
+        const bossBar = document.getElementById('bossBar');
+        const bossHealth = document.getElementById('bossHealth');
+        const bossName = document.getElementById('bossName');
+        const epicFlash = document.getElementById('epicFlash');
+        const hpStat = document.getElementById('hpStat');
+        const waveStat = document.getElementById('waveStat');
+        const timeStat = document.getElementById('timeStat');
+        const hpDisplay = document.getElementById('hpDisplay');
+        const waveDisplay = document.getElementById('waveDisplay');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const weaponDisplay = document.getElementById('weaponDisplay');
+        const weaponUpgradesEl = document.getElementById('weaponUpgrades');
+
+        const emojis = ['😀', '😎', '🥳', '😈', '🤡', '', '💀', '👽', '🤖', '💩', '🐱', '', '🦊', '🐸', '🐵', '', '🐝', '🦋', '🐞', '', '🌟', '🔥', '💎', '🎯', '🎲', '🍕', '🍩', '', '🎂', '🍀'];
+        const shapes = [
+            { name: 'Квадрат', price: 0, unlocked: true, type: 'square' },
+            { name: 'Треугольник', price: 10, unlocked: false, type: 'triangle' },
+            { name: 'Круг', price: 20, unlocked: false, type: 'circle' },
+            { name: 'Ромб', price: 50, unlocked: false, type: 'diamond' }
+        ];
+        const gradients = {
+            solid: ['#4a90e2', '#4a90e2'],
+            sunset: ['#ff6b6b', '#feca57'],
+            purple: ['#5f27cd', '#48dbfb'],
+            green: ['#10ac84', '#1dd1a1'],
+            pink: ['#ee5a24', '#f368e0']
+        };
+        const backgrounds = { 0: 'charles.jpg', 10: 'max.jpg', 20: 'lando.jpg', 30: 'minion.jpg' };
+
+        const weapons = [
+            { name: 'Кулаки', icon: '👊', damage: 5, level: 0, basePrice: 0 },
+            { name: 'Меч', icon: '⚔️', damage: 15, level: 0, basePrice: 50 },
+            { name: 'Лук', icon: '🏹', damage: 30, level: 0, basePrice: 150 },
+            { name: 'Магия', icon: '✨', damage: 60, level: 0, basePrice: 400 },
+            { name: 'Божественный', icon: '👑', damage: 150, level: 0, basePrice: 1000 }
+        ];
+
+        let score = 0;
+        let selectedEmoji = '😀';
+        let showEmoji = true;
+        let selectedShape = 'square';
+        let selectedGradient = 'solid';
+        let playerColor = '#4a90e2';
+        let lastBackgroundChange = 0;
+        let coinsPerSecond = 0;
+        let coinMultiplier = 1;
+        let currentMode = 'collect';
+        let gameActive = true;
+        let particles = [];
+        let enemies = [];
+        let projectiles = [];
+        let currentWeapon = 0;
+        let playerHP = 100;
+        let maxPlayerHP = 100;
+        let wave = 1;
+        let gameTime = 0;
+        let speedrunTarget = 100;
+        let boss = null;
+
+        const player = { x: 285, y: 235, size: 30, vx: 0, vy: 0, speed: 0.8, friction: 0.92, attackCooldown: 0, invulnerable: 0 };
+        const coin = { x: 0, y: 0, size: 10 };
+
+        function placeCoin() {
+            coin.x = Math.random() * (canvas.width - coin.size);
+            coin.y = Math.random() * (canvas.height - coin.size);
+        }
+        placeCoin();
+
+        function updateBackground() {
+            if (currentMode !== 'collect') return;
+            let bgIndex = 0;
+            if (score >= 30) bgIndex = 30;
+            else if (score >= 20) bgIndex = 20;
+            else if (score >= 10) bgIndex = 10;
+            if (bgIndex !== lastBackgroundChange) {
+                body.style.backgroundImage = `url('${backgrounds[bgIndex]}')`;
+                lastBackgroundChange = bgIndex;
+            }
+        }
+
+        function createParticle(x, y, color, size, speed = 5) {
+            particles.push({
+                x, y, color, size,
+                vx: (Math.random() - 0.5) * speed,
+                vy: (Math.random() - 0.5) * speed,
+                life: 1
+            });
+        }
+
+        function createExplosion(x, y, color, count = 20) {
+            for (let i = 0; i < count; i++) {
+                createParticle(x, y, color, Math.random() * 5 + 3);
+            }
+        }
+
+        function showDamageNumber(x, y, damage, color = '#e74c3c') {
+            const num = document.createElement('div');
+            num.className = 'damage-number';
+            num.textContent = damage;
+            num.style.color = color;
+            num.style.left = (canvas.offsetLeft + x) + 'px';
+            num.style.top = (canvas.offsetTop + y) + 'px';
+            document.body.appendChild(num);
+            setTimeout(() => num.remove(), 1000);
+        }
+
+        function triggerEpicEffect() {
+            epicFlash.classList.add('active');
+            setTimeout(() => epicFlash.classList.remove('active'), 500);
+        }
+
+        function getWeaponPrice(index) {
+            if (weapons[index].level > 0) return Math.floor(weapons[index].basePrice * Math.pow(2, weapons[index].level));
+            return weapons[index].basePrice;
+        }
+
+        function updateWeaponUI() {
+            const w = weapons[currentWeapon];
+            weaponDisplay.innerHTML = `
+                <div class="weapon-icon">${w.icon}</div>
+                <div class="weapon-name">${w.name}</div>
+                <div class="weapon-level">Урон: ${w.damage} | Уровень: ${w.level}</div>
+            `;
+            
+            weaponUpgradesEl.innerHTML = '';
+            weapons.forEach((weapon, idx) => {
+                const price = getWeaponPrice(idx);
+                const btn = document.createElement('button');
+                btn.className = 'upgrade-btn';
+                btn.innerHTML = `<span class="btn-name">${weapon.icon} ${weapon.name}</span> <span class="btn-price">${price} 💰</span>`;
+                if (idx === currentWeapon) btn.classList.add('purchased');
+                else if (score >= price) btn.classList.add('unlocked');
+                btn.onclick = () => {
+                    if (idx === currentWeapon && weapons[idx].level > 0) {
+                        if (score >= price) {
+                            score -= price;
+                            weapons[idx].level++;
+                            weapons[idx].damage = Math.floor(weapons[idx].damage * 1.5);
+                            updateWeaponUI();
+                            updateAllUI();
+                        }
+                    } else if (score >= price) {
+                        score -= price;
+                        currentWeapon = idx;
+                        weapons[idx].level = 1;
+                        updateWeaponUI();
+                        updateAllUI();
+                    }
+                };
+                weaponUpgradesEl.appendChild(btn);
+            });
+        }
+
+        // Mode buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+                resetGameMode();
+            };
+        });
+
+        function resetGameMode() {
+            enemies = [];
+            projectiles = [];
+            particles = [];
+            boss = null;
+            playerHP = maxPlayerHP;
+            wave = 1;
+            gameTime = 0;
+            player.x = 285;
+            player.y = 235;
+            gameActive = true;
+            
+            hpStat.style.display = currentMode === 'collect' ? 'none' : 'block';
+            waveStat.style.display = currentMode === 'survival' ? 'block' : 'none';
+            timeStat.style.display = currentMode === 'speedrun' ? 'block' : 'none';
+            bossBar.classList.remove('active');
+            
+            if (currentMode === 'collect') {
+                placeCoin();
+            } else if (currentMode === 'survival') {
+                spawnWave();
+            } else if (currentMode === 'speedrun') {
+                placeCoin();
+            }
+            updateAllUI();
+        }
+
+        function spawnWave() {
+            const count = 3 + wave * 2;
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    if (!gameActive) return;
+                    enemies.push({
+                        x: Math.random() * (canvas.width - 40),
+                        y: -40,
+                        size: 30,
+                        hp: 20 + wave * 10,
+                        maxHp: 20 + wave * 10,
+                        speed: 1 + wave * 0.2,
+                        damage: 5 + wave * 2,
+                        emoji: ['😡', '👿', '', '👹'][Math.floor(Math.random() * 4)]
+                    });
+                }, i * 500);
+            }
+            if (wave % 5 === 0) {
+                setTimeout(spawnBoss, count * 500);
+            }
+        }
+
+        function spawnBoss() {
+            boss = {
+                x: canvas.width / 2 - 50,
+                y: 50,
+                size: 100,
+                hp: 200 + wave * 50,
+                maxHp: 200 + wave * 50,
+                damage: 15 + wave * 5,
+                attackTimer: 0,
+                emoji: '👹',
+                name: `БОСС ВОЛНЫ ${wave}`
+            };
+            bossBar.classList.add('active');
+            bossName.textContent = boss.name;
+            triggerEpicEffect();
+        }
+
+        function updateCombat() {
+            if (currentMode === 'collect') return;
+
+            player.attackCooldown--;
+            player.invulnerable--;
+
+            if (currentMode === 'survival' && enemies.length === 0 && !boss) {
+                wave++;
+                setTimeout(spawnWave, 2000);
+            }
+
+            if (currentMode === 'speedrun') {
+                gameTime += 1/60;
+                const mins = Math.floor(gameTime / 60);
+                const secs = Math.floor(gameTime % 60).toString().padStart(2, '0');
+                timeDisplay.textContent = `${mins}:${secs}`;
+                if (score >= speedrunTarget) {
+                    triggerEpicEffect();
+                    setTimeout(() => {
+                        alert(`🎉 СПИДРАН ЗАВЕРШЁН! Время: ${mins}:${secs}`);
+                        resetGameMode();
+                    }, 100);
+                }
+            }
+
+            // Projectiles
+            projectiles = projectiles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                
+                if (boss) {
+                    if (p.x > boss.x && p.x < boss.x + boss.size && p.y > boss.y && p.y < boss.y + boss.size) {
+                        boss.hp -= p.damage;
+                        createExplosion(p.x, p.y, '#f39c12', 10);
+                        showDamageNumber(p.x, p.y, p.damage);
+                        const pct = (boss.hp / boss.maxHp) * 100;
+                        bossHealth.style.width = pct + '%';
+                        if (boss.hp <= 0) {
+                            createExplosion(boss.x + boss.size/2, boss.y + boss.size/2, '#e74c3c', 50);
+                            triggerEpicEffect();
+                            score += 50 * wave;
+                            boss = null;
+                            bossBar.classList.remove('active');
+                            updateAllUI();
+                        }
+                        return false;
+                    }
+                }
+
+                enemies.forEach((enemy, idx) => {
+                    if (p.x > enemy.x && p.x < enemy.x + enemy.size && p.y > enemy.y && p.y < enemy.y + enemy.size) {
+                        enemy.hp -= p.damage;
+                        createExplosion(p.x, p.y, '#e74c3c', 10);
+                        showDamageNumber(p.x, p.y, p.damage);
+                        if (enemy.hp <= 0) {
+                            createExplosion(enemy.x + enemy.size/2, enemy.y + enemy.size/2, '#c0392b', 20);
+                            score += 5 * wave;
+                            enemies.splice(idx, 1);
+                            updateAllUI();
+                        }
+                        return false;
+                    }
+                });
+
+                return p.life > 0 && p.x > 0 && p.x < canvas.width && p.y > 0 && p.y < canvas.height;
+            });
+
+            // Enemies
+            enemies = enemies.filter(enemy => {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                if (dist > 0) {
+                    enemy.x += (dx / dist) * enemy.speed;
+                    enemy.y += (dy / dist) * enemy.speed;
+                }
+                if (dist < player.size + enemy.size && player.invulnerable <= 0) {
+                    playerHP -= enemy.damage;
+                    player.invulnerable = 60;
+                    createExplosion(player.x + player.size/2, player.y + player.size/2, '#e74c3c', 30);
+                    canvas.classList.add('shake');
+                    setTimeout(() => canvas.classList.remove('shake'), 500);
+                    if (playerHP <= 0) {
+                        gameActive = false;
+                        alert(`💀 Game Over! Волна: ${wave}`);
+                        resetGameMode();
+                    }
+                }
+                return true;
+            });
+
+            // Boss
+            if (boss) {
+                boss.attackTimer++;
+                if (boss.attackTimer > 120) {
+                    boss.attackTimer = 0;
+                    const angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+                    projectiles.push({
+                        x: boss.x + boss.size/2,
+                        y: boss.y + boss.size/2,
+                        vx: Math.cos(angle) * 5,
+                        vy: Math.sin(angle) * 5,
+                        damage: boss.damage,
+                        life: 100,
+                        isEnemy: true
+                    });
+                }
+            }
+
+            // Enemy projectiles hitting player
+            projectiles.forEach((p, idx) => {
+                if (p.isEnemy && player.invulnerable <= 0) {
+                    if (p.x > player.x && p.x < player.x + player.size && p.y > player.y && p.y < player.y + player.size) {
+                        playerHP -= p.damage;
+                        player.invulnerable = 60;
+                        createExplosion(player.x + player.size/2, player.y + player.size/2, '#e74c3c', 30);
+                        canvas.classList.add('shake');
+                        setTimeout(() => canvas.classList.remove('shake'), 500);
+                        projectiles.splice(idx, 1);
+                        if (playerHP <= 0) {
+                            gameActive = false;
+                            alert(`💀 Game Over!`);
+                            resetGameMode();
+                        }
+                    }
+                }
+            });
+
+            hpDisplay.textContent = Math.max(0, playerHP);
+            waveDisplay.textContent = wave;
+        }
+
+        function attack() {
+            if (player.attackCooldown > 0 || currentMode === 'collect') return;
+            const w = weapons[currentWeapon];
+            player.attackCooldown = 30;
+            
+            const angle = Math.atan2(mouseY - (player.y + player.size/2), mouseX - (player.x + player.size/2));
+            projectiles.push({
+                x: player.x + player.size/2,
+                y: player.y + player.size/2,
+                vx: Math.cos(angle) * 10,
+                vy: Math.sin(angle) * 10,
+                damage: w.damage,
+                life: 60,
+                isEnemy: false
+            });
+            
+            createExplosion(player.x + player.size/2, player.y + player.size/2, '#f39c12', 15);
+        }
+
+        let mouseX = 0, mouseY = 0;
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+        canvas.addEventListener('mousedown', attack);
+
+        // Emojis, shop, upgrades setup (same as before)
+        emojis.forEach((emoji, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'emoji-btn';
+            if (index === 0) btn.classList.add('selected');
+            btn.textContent = emoji;
+            btn.onclick = () => {
+                document.querySelectorAll('.emoji-btn').forEach(b => { if (b.textContent !== '❌') b.classList.remove('selected'); });
+                btn.classList.add('selected');
+                selectedEmoji = emoji;
+                showEmoji = true;
+            };
+            emojiGrid.appendChild(btn);
+        });
+
+        const noEmojiBtn = document.createElement('button');
+        noEmojiBtn.className = 'emoji-btn';
+        noEmojiBtn.textContent = '❌';
+        noEmojiBtn.onclick = () => {
+            showEmoji = !showEmoji;
+            noEmojiBtn.classList.toggle('selected');
+            document.querySelectorAll('.emoji-btn').forEach(b => { if (b.textContent !== '❌') b.classList.remove('selected'); });
+        };
+        emojiGrid.appendChild(noEmojiBtn);
+
+        shapes.forEach((shape, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'shop-btn';
+            if (shape.unlocked) btn.classList.add('purchased');
+            btn.innerHTML = `<span class="btn-name">${shape.name}</span> <span class="btn-price">${shape.unlocked ? '✓' : shape.price + ' 💰'}</span>`;
+            btn.onclick = () => {
+                if (shape.unlocked) { selectedShape = shape.type; updateShopUI(); }
+                else if (score >= shape.price) {
+                    score -= shape.price;
+                    shape.unlocked = true;
+                    selectedShape = shape.type;
+                    updateAllUI();
+                }
+            };
+            shopEl.appendChild(btn);
+        });
+
+        const upgrades = [
+            { name: 'Монеты/сек', level: 0, basePrice: 15, basePower: 0.5, type: 'cps' },
+            { name: 'Удвоение', level: 0, basePrice: 25, basePower: 2, type: 'multiplier' }
+        ];
+
+        function getUpgradePrice(upgrade) { return Math.floor(upgrade.basePrice * Math.pow(1.5, upgrade.level)); }
+
+        upgrades.forEach((upgrade, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'upgrade-btn';
+            const price = getUpgradePrice(upgrade);
+            btn.innerHTML = `<span class="btn-name">${upgrade.name}</span> <span class="btn-price">${price} 💰</span><br>Ур. ${upgrade.level}`;
+            btn.onclick = () => {
+                const price = getUpgradePrice(upgrade);
+                if (score >= price) {
+                    score -= price;
+                    upgrade.level++;
+                    if (upgrade.type === 'cps') coinsPerSecond += upgrade.basePower;
+                    else if (upgrade.type === 'multiplier') coinMultiplier = Math.pow(2, upgrade.level);
+                    updateAllUI();
+                }
+            };
+            upgradesEl.appendChild(btn);
+        });
+
+        setInterval(() => {
+            if (coinsPerSecond > 0 && currentMode === 'collect') {
+                score += coinsPerSecond / 10;
+                updateAllUI();
+            }
+        }, 100);
+
+        gradientPreviews.forEach(preview => {
+            preview.onclick = () => {
+                gradientPreviews.forEach(p => p.classList.remove('selected'));
+                preview.classList.add('selected');
+                selectedGradient = preview.dataset.gradient;
+            };
+        });
+
+        colorPicker.addEventListener('input', e => {
+            playerColor = e.target.value;
+            selectedGradient = 'solid';
+            gradients.solid = [playerColor, playerColor];
+            gradientPreviews.forEach(p => p.classList.remove('selected'));
+            gradientPreviews[0].classList.add('selected');
+            gradientPreviews[0].style.background = `linear-gradient(45deg, ${playerColor}, ${playerColor})`;
+        });
+
+        function updateShopUI() {
+            const buttons = shopEl.querySelectorAll('.shop-btn');
+            shapes.forEach((shape, index) => {
+                buttons[index].innerHTML = `<span class="btn-name">${shape.name}</span> <span class="btn-price">${shape.unlocked ? '✓' : shape.price + ' 💰'}</span>`;
+                buttons[index].classList.toggle('purchased', shape.unlocked);
+                buttons[index].classList.toggle('unlocked', !shape.unlocked && score >= shape.price);
+                buttons[index].style.borderColor = shape.type === selectedShape ? '#f39c12' : '#555';
+                buttons[index].style.boxShadow = shape.type === selectedShape ? '0 0 10px #f39c12' : 'none';
+            });
+        }
+
+        function updateAllUI() {
+            scoreEl.textContent = Math.floor(score);
+            updateShopUI();
+            updateWeaponUI();
+            hpDisplay.textContent = Math.max(0, Math.floor(playerHP));
+            waveDisplay.textContent = wave;
+        }
+
+        const keys = {};
+        document.addEventListener('keydown', e => keys[e.code] = true);
+        document.addEventListener('keyup', e => keys[e.code] = false);
+
+        function update() {
+            if (!gameActive) return;
+
+            if (keys['KeyW']) player.vy -= player.speed;
+            if (keys['KeyS']) player.vy += player.speed;
+            if (keys['KeyA']) player.vx -= player.speed;
+            if (keys['KeyD']) player.vx += player.speed;
+
+            player.x += player.vx;
+            player.y += player.vy;
+            player.vx *= player.friction;
+            player.vy *= player.friction;
+
+            if (player.x < 0) { player.x = 0; player.vx = 0; }
+            if (player.x > canvas.width - player.size) { player.x = canvas.width - player.size; player.vx = 0; }
+            if (player.y < 0) { player.y = 0; player.vy = 0; }
+            if (player.y > canvas.height - player.size) { player.y = canvas.height - player.size; player.vy = 0; }
+
+            if (currentMode === 'collect' || currentMode === 'speedrun') {
+                if (player.x < coin.x + coin.size && player.x + player.size > coin.x && player.y < coin.y + coin.size && player.y + player.size > coin.y) {
+                    score += coinMultiplier;
+                    createExplosion(coin.x + coin.size/2, coin.y + coin.size/2, '#f1c40f', 15);
+                    placeCoin();
+                    updateBackground();
+                    updateAllUI();
+                }
+            }
+
+            updateCombat();
+
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.02;
+                p.vx *= 0.98;
+                p.vy *= 0.98;
+                return p.life > 0;
+            });
+        }
+
+        function drawShape(x, y, size, color1, color2, emoji = null, alpha = 1) {
+            const gradient = ctx.createLinearGradient(x, y, x + size, y + size);
+            gradient.addColorStop(0, color1);
+            gradient.addColorStop(1, color2);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = gradient;
+
+            if (selectedShape === 'square') ctx.fillRect(x, y, size, size);
+            else if (selectedShape === 'triangle') {
+                ctx.beginPath();
+                ctx.moveTo(x + size/2, y);
+                ctx.lineTo(x + size, y + size);
+                ctx.lineTo(x, y + size);
+                ctx.closePath();
+                ctx.fill();
+            } else if (selectedShape === 'circle') {
+                ctx.beginPath();
+                ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (selectedShape === 'diamond') {
+                ctx.beginPath();
+                ctx.moveTo(x + size/2, y);
+                ctx.lineTo(x + size, y + size/2);
+                ctx.lineTo(x + size/2, y + size);
+                ctx.lineTo(x, y + size/2);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            if (emoji) {
+                ctx.font = `${size * 0.6}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#fff';
+                ctx.fillText(emoji, x + size/2, y + size/2);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Particles
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Projectiles
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.isEnemy ? '#e74c3c' : '#f39c12';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = ctx.fillStyle;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            // Enemies
+            enemies.forEach(enemy => {
+                drawShape(enemy.x, enemy.y, enemy.size, '#c0392b', '#e74c3c', enemy.emoji);
+                // HP bar
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(enemy.x, enemy.y - 8, enemy.size, 5);
+                ctx.fillStyle = '#27ae60';
+                ctx.fillRect(enemy.x, enemy.y - 8, enemy.size * (enemy.hp / enemy.maxHp), 5);
+            });
+
+            // Boss
+            if (boss) {
+                drawShape(boss.x, boss.y, boss.size, '#8e44ad', '#9b59b6', boss.emoji);
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fff';
+                ctx.fillText(boss.name, boss.x + boss.size/2, boss.y - 20);
+            }
+
+            // Player
+            const colors = gradients[selectedGradient];
+            const alpha = player.invulnerable > 0 && Math.floor(Date.now() / 100) % 2 === 0 ? 0.5 : 1;
+            drawShape(player.x, player.y, player.size, colors[0], colors[1], showEmoji ? selectedEmoji : null, alpha);
+
+            // Coin
+            if (currentMode === 'collect' || currentMode === 'speedrun') {
+                ctx.fillStyle = '#f1c40f';
+                ctx.beginPath();
+                ctx.arc(coin.x + coin.size/2, coin.y + coin.size/2, coin.size/2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#f1c40f';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateWeaponUI();
+        loop();
+    </script>
+</body>
+</html>
